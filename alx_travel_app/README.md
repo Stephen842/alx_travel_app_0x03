@@ -69,6 +69,23 @@ A `Payment` model was added to store transaction details.
 
 ---
 
+## Background Tasks (Celery)
+
+### Requirements
+- RabbitMQ
+- Celery
+
+### Start RabbitMQ
+sudo systemctl start rabbitmq-server
+
+### Start Celery Worker
+celery -A alx_travel_app worker -l info
+
+### Email Notifications
+Booking confirmation emails are sent asynchronously using Celery.
+
+---
+
 ## Environment Variables
 
 Chapa credentials are stored securely using environment variables.

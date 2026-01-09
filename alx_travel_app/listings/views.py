@@ -13,7 +13,7 @@ import uuid
 
 from .models import Listing, Booking, Payment
 from .serializers import ListingSerializer, BookingSerializer
-from .tasks import send_payment_confirmation
+from .tasks import send_payment_confirmation, send_booking_confirmation_email
 
 
 class ListingViewSet(viewsets.ModelViewSet):
@@ -23,8 +23,8 @@ class ListingViewSet(viewsets.ModelViewSet):
     '''
     queryset = Listing.objects.all()
     serializer_class = ListingSerializer
-    authentication_class = [TokenAuthentication, SessionAuthentication]
-    permission_class = [IsAuthenticated]
+    authentication_classes = [TokenAuthentication, SessionAuthentication]
+    permission_classes = [IsAuthenticated]
 
 
 class BookingViewSet(viewsets.ModelViewSet):
@@ -34,8 +34,16 @@ class BookingViewSet(viewsets.ModelViewSet):
     '''
     queryset = Booking.objects.all()
     serializer_class = BookingSerializer
-    authentication_class = [TokenAuthentication, SessionAuthentication]
-    permission_class = [IsAuthenticated]
+    authentication_classes = [TokenAuthentication, SessionAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def perform_create(self, serializer):
+        booking = serializer.save(user=self.request.user)
+
+        send_booking_confirmation_email.delay(
+            self.request.user.email,
+            booking.listing.title
+        )
 
 
 @api_view(['POST'])
@@ -143,3 +151,5 @@ def verify_payment(request):
     payment.save()
 
     return Response({'message': 'Payment failed'}, status=400)
+
+
